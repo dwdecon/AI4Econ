@@ -3,11 +3,15 @@
 import { useState } from "react";
 import { useLocale } from "next-intl";
 import { useSearchParams } from "next/navigation";
+import { Link } from "@/i18n/navigation";
 import { auth } from "@/lib/cloudbase";
 import { safeRedirectPath } from "@/lib/auth/redirect";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 export default function RegisterForm() {
   const locale = useLocale();
+  const isEn = locale === "en";
   const searchParams = useSearchParams();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -19,11 +23,13 @@ export default function RegisterForm() {
     event.preventDefault();
 
     if (!name.trim() || !email.trim() || !password.trim()) {
-      setError(locale === "en" ? "Please complete all fields." : "请填写所有字段。");
+      setError(isEn ? "Please complete all fields." : "请填写所有必填字段。");
       return;
     }
     if (password.length < 6) {
-      setError(locale === "en" ? "Password must be at least 6 characters." : "密码至少6个字符。");
+      setError(
+        isEn ? "Password must be at least 6 characters." : "密码长度至少需要 6 个字符。",
+      );
       return;
     }
 
@@ -38,11 +44,13 @@ export default function RegisterForm() {
       });
 
       if (signUpError) {
-        setError(signUpError.message || (locale === "en" ? "Registration failed." : "注册失败。"));
+        setError(
+          signUpError.message ||
+            (isEn ? "Registration failed." : "注册失败，请检查输入信息。"),
+        );
         return;
       }
 
-      // The registration response already contains the authenticated user.
       if (signUpData?.user) {
         const response = await fetch("/api/profile", {
           method: "POST",
@@ -51,7 +59,10 @@ export default function RegisterForm() {
         });
         if (!response.ok) {
           const payload = await response.json().catch(() => null);
-          setError(payload?.error || (locale === "en" ? "Failed to initialize profile." : "初始化用户信息失败。"));
+          setError(
+            payload?.error ||
+              (isEn ? "Failed to initialize profile." : "初始化用户信息失败。"),
+          );
           return;
         }
       }
@@ -59,49 +70,99 @@ export default function RegisterForm() {
       const callbackUrl = safeRedirectPath(searchParams.get("callbackUrl"));
       window.location.href = callbackUrl;
     } catch (err) {
-      setError(err instanceof Error ? err.message : (locale === "en" ? "Registration failed." : "注册失败。"));
+      setError(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? "Registration failed."
+            : "注册失败，请稍后重试。",
+      );
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="flex w-80 flex-col gap-4">
-      {error ? <p className="text-sm text-red-500">{error}</p> : null}
+    <div className="flex w-full flex-col gap-4">
+      {error ? (
+        <p className="rounded-[8px] border border-[var(--destructive)]/25 bg-[var(--destructive)]/8 px-3 py-2 text-xs text-[var(--destructive)]">
+          {error}
+        </p>
+      ) : null}
 
       <form onSubmit={handleFormSubmit} className="flex flex-col gap-4">
-      <input
-        type="text"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        placeholder={locale === "en" ? "Display name" : "显示名称"}
-        required
-        className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-card)] px-4 py-3 text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-border-hover)] focus:shadow-[var(--shadow-focus)] focus:outline-none transition-shadow"
-      />
-      <input
-        type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        placeholder="Email"
-        required
-        className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-card)] px-4 py-3 text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-border-hover)] focus:shadow-[var(--shadow-focus)] focus:outline-none transition-shadow"
-      />
-      <input
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        placeholder={locale === "en" ? "Password (min. 6 characters)" : "密码（至少6个字符）"}
-        required
-        minLength={6}
-        className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-card)] px-4 py-3 text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-border-hover)] focus:shadow-[var(--shadow-focus)] focus:outline-none transition-shadow"
-      />
-        <button
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            {isEn ? "Display name" : "显示名称"}
+          </label>
+          <Input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={isEn ? "e.g. Wei Chen" : "例如：陈老师 / 研究者昵称"}
+            required
+            className="h-10"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            {isEn ? "Email" : "邮箱"}
+          </label>
+          <Input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder={isEn ? "you@university.edu" : "请输入常用邮箱"}
+            required
+            autoComplete="email"
+            className="h-10"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
+            {isEn ? "Password" : "密码"}
+          </label>
+          <Input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder={isEn ? "At least 6 characters" : "密码（至少 6 个字符）"}
+            required
+            minLength={6}
+            autoComplete="new-password"
+            className="h-10"
+          />
+        </div>
+
+        <Button
           type="submit"
           disabled={loading}
-          className="rounded-[6px] bg-[var(--color-text-primary)] px-4 py-3 font-normal text-[var(--color-bg)] transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50 shadow-[var(--shadow-inset-button)]"
+          variant="brand"
+          size="lg"
+          className="mt-1 w-full"
         >
-          {loading ? (locale === "en" ? "Creating account..." : "创建中...") : (locale === "en" ? "Create account" : "创建账户")}
-        </button>
+          {loading
+            ? isEn
+              ? "Creating account..."
+              : "正在创建…"
+            : isEn
+              ? "Create account"
+              : "创建账号"}
+        </Button>
+
+        <p className="text-center text-[11.5px] leading-relaxed text-[var(--muted-foreground)]">
+          {isEn ? "By signing up, you agree to our " : "注册即表示同意 "}
+          <Link href="/terms" className="text-[var(--brand)] hover:underline">
+            {isEn ? "Terms of Use" : "用户条款"}
+          </Link>
+          {isEn ? " and " : " 与 "}
+          <Link href="/privacy" className="text-[var(--brand)] hover:underline">
+            {isEn ? "Privacy Policy" : "隐私政策"}
+          </Link>
+          {isEn ? "." : "。"}
+        </p>
       </form>
     </div>
   );

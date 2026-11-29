@@ -1,120 +1,79 @@
 "use client";
 
-import { Eye, Heart } from "lucide-react";
-import type {
-  KeyboardEvent as ReactKeyboardEvent,
-  MouseEvent as ReactMouseEvent,
-} from "react";
-import { useRouter } from "@/i18n/navigation";
+import { useMemo } from "react";
+import ToolCard, { type ToolCardItem } from "@/components/tool/ToolCard";
+import { resolveSkillPrimaryBrand } from "@/components/skills/SkillBrandIcon";
+import {
+  buildAgentImportPrompt,
+  enrichSkillForDisplay,
+  extractSkillArtifact,
+  getSkillSlug,
+  isFlagshipSkill,
+  localizeSubcategory,
+} from "@/lib/skill-presenters";
+import { mapToResearchStage } from "@/lib/research-stages";
 import type { Skill } from "@/lib/skills";
-import { getCategoryTheme } from "@/lib/category-theme";
+export { SkillArtifactStage } from "@/components/tool/plates/SchematicStage";
 
 interface SkillCardProps {
   skill: Skill;
   locale: string;
-  labels: {
-    author: string;
-    views: string;
-    likes: string;
+  labels?: {
+    author?: string;
+    views?: string;
+    likes?: string;
   };
 }
 
-function formatCount(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    maximumFractionDigits: 1,
-    notation: value >= 1000 ? "compact" : "standard",
-  }).format(value);
-}
+export default function SkillCard({ skill, locale }: SkillCardProps) {
+  const item = useMemo<ToolCardItem>(() => {
+    const enriched = enrichSkillForDisplay(skill, skill.packCount ?? 0);
+    const artifact = extractSkillArtifact(enriched, locale);
+    const slug = getSkillSlug(enriched);
+    const agentPrompt = buildAgentImportPrompt(enriched, locale);
+    const stage = mapToResearchStage(enriched.category, enriched.subcategory);
+    const title =
+      locale === "zh" && enriched.titleZh ? enriched.titleZh : enriched.title;
+    const englishSubtitle =
+      locale === "zh" && enriched.titleZh && enriched.titleZh !== enriched.title
+        ? enriched.title
+        : enriched.commandSlug || slug;
+    const description =
+      (locale === "zh" && enriched.descriptionZh
+        ? enriched.descriptionZh
+        : enriched.description) ||
+      (locale === "en"
+        ? "Reusable academic research workflow skill."
+        : "可复用的学术研究工作流技能。");
+    const sourceLabel =
+      locale === "en"
+        ? enriched.packShortLabel || enriched.packLabelEn
+        : enriched.packShortLabel || enriched.packLabelZh;
 
-function shouldSkipNavigation(target: EventTarget | null) {
-  return (
-    target instanceof HTMLElement &&
-    Boolean(target.closest("[data-prevent-navigation='true']"))
-  );
-}
+    return {
+      id: enriched.id,
+      href: `/skills/${enriched.id}`,
+      kind: "skill",
+      title,
+      englishSubtitle,
+      description,
+      stage,
+      subcategoryLabel: localizeSubcategory(enriched.subcategory, locale),
+      sourceLabel,
+      featured: isFlagshipSkill(enriched),
+      platforms:
+        enriched.platforms.length > 0 ? enriched.platforms : enriched.tags,
+      primaryBrand: resolveSkillPrimaryBrand({
+        id: enriched.id,
+        title,
+        platforms: enriched.platforms,
+        tags: enriched.tags,
+        subcategory: enriched.subcategory,
+      }),
+      curatedArtifact: artifact,
+      installCommand: agentPrompt,
+    };
+  }, [skill, locale]);
 
-export default function SkillCard({ skill, locale, labels }: SkillCardProps) {
-  const router = useRouter();
-  const categoryTheme = getCategoryTheme(skill.category);
-  const displayTag = skill.subcategory || skill.category;
-
-  function navigateToDetail() {
-    router.push(`/skills/${skill.id}`);
-  }
-
-  function handleCardClick(event: ReactMouseEvent<HTMLElement>) {
-    if (shouldSkipNavigation(event.target)) return;
-    navigateToDetail();
-  }
-
-  function handleCardKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
-    if (shouldSkipNavigation(event.target)) return;
-
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      navigateToDetail();
-    }
-  }
-
-  return (
-    <article
-      role="link"
-      tabIndex={0}
-      aria-label={skill.title}
-      onClick={handleCardClick}
-      onKeyDown={handleCardKeyDown}
-      className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-4 text-[var(--color-text-primary)] transition-all duration-300 ease-out hover:border-[var(--color-border-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-hover)] dark:focus-visible:ring-white/15 sm:p-6 min-h-[280px]"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span
-            className={`inline-flex items-center rounded-full border px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] ${categoryTheme}`}
-          >
-            {displayTag}
-          </span>
-        </div>
-      </div>
-
-      <h3 className="mt-5 text-[1.25rem] font-normal leading-[1.25] text-[var(--color-text-primary)]">
-        {skill.title}
-      </h3>
-      {locale === "zh" && skill.titleZh && (
-        <p className="mt-1 text-[13px] leading-[1.3] text-[var(--color-text-secondary)]">
-          {skill.titleZh}
-        </p>
-      )}
-
-      <p className="mt-3 text-[14px] text-[var(--color-text-secondary)] break-words">
-        {labels.author}: {skill.author.name}
-      </p>
-
-      <p className="mt-3 line-clamp-2 text-[14px] leading-[1.5] text-[var(--color-text-secondary)]">
-        {(locale === "zh" && skill.descriptionZh ? skill.descriptionZh : skill.description) || "可复用的研究技能，帮助你提升工作效率。"}
-      </p>
-
-      <div className="mt-auto flex items-end justify-between gap-4 pt-6">
-        <div className="flex flex-wrap gap-2">
-          {skill.tags.filter((tag: string) => tag !== skill.category).slice(0, 3).map((tag: string) => (
-            <span
-              key={tag}
-              className="rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--color-text-secondary)]"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-3 text-xs font-medium text-[var(--color-text-secondary)]">
-          <span className="inline-flex items-center gap-1.5">
-            <Eye className="h-3.5 w-3.5" />
-            {labels.views} {formatCount(skill.viewCount)}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Heart className="h-3.5 w-3.5" />
-            {labels.likes} {formatCount(skill.likeCount)}
-          </span>
-        </div>
-      </div>
-    </article>
-  );
+  return <ToolCard item={item} locale={locale} />;
 }

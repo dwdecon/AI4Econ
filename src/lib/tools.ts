@@ -2,7 +2,16 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { serverDb } from "@/lib/rdb-server";
 import { applyFullTextSearch } from "@/lib/fullTextSearch";
+import { queryAllPages } from "@/lib/rdb-pagination";
 import { extractRowId, normalizeTags } from "@/lib/rdb-utils";
+import {
+  expandSearchSynonyms,
+  mapToResearchStage,
+  matchesStageFilter,
+  RESEARCH_STAGE_KEYS,
+  resolveStageFilter,
+  type ResearchStageKey,
+} from "@/lib/research-stages";
 
 export interface Tool {
   id: string;
@@ -10,6 +19,7 @@ export interface Tool {
   description: string | null;
   category: string;
   subcategory: string | null;
+  stage?: ResearchStageKey;
   tags: string[];
   officialUrl: string | null;
   docsUrl: string | null;
@@ -18,11 +28,43 @@ export interface Tool {
   readmeContent: string | null;
   likeCount: number;
   viewCount: number;
-  author: { id: string; name: string; avatar: string | null };
+  author: {
+    id: string;
+    name: string;
+    avatar: string | null;
+    hasProfile?: boolean;
+  };
   createdAt: string;
 }
 
-const PAGE_SIZE = 12;
+export interface ToolFacets {
+  totalPublished: number;
+  stageCounts: Record<ResearchStageKey, number>;
+  topTags: Array<{ tag: string; count: number }>;
+}
+
+const PAGE_SIZE = 24;
+const GENERIC_PLACEHOLDER_DESC = "研究工具，提升你的工作效率。";
+
+function cleanToolDescription(
+  desc: string | null | undefined,
+  title: string,
+  subcategory: string | null,
+  tags: string[],
+): string {
+  const trimmed = (desc || "").trim();
+  if (trimmed && trimmed !== GENERIC_PLACEHOLDER_DESC) {
+    return trimmed;
+  }
+  const tagHint = tags.slice(0, 3).join(" · ");
+  if (subcategory && tagHint) {
+    return `${subcategory}方向开源工具（${tagHint}）`;
+  }
+  if (tagHint) {
+    return `${title} — ${tagHint} 科研开源工具`;
+  }
+  return `${title} 开源研究工具与集成扩展`;
+}
 const TOOL_RDB_WARMUP_TTL_MS = 60_000;
 let toolRdbWarmupAt = 0;
 
@@ -432,6 +474,181 @@ export async function fetchToolSubcategories(): Promise<Record<string, string[]>
   } catch (error) {
     console.error("Failed to fetch tool subcategories:", error);
     return {};
+  }
+}
+
+export async function fetchToolsLibrary(params: {
+  page?: number;
+  category?: string;
+  subcategory?: string;
+  tag?: string;
+  search?: string;
+  sort?: string;
+}): Promise<{
+  tools: Tool[];
+  total: number;
+  totalPages: number;
+  facets: ToolFacets;
+  loadError: string | null;
+}> {
+  const page = Math.max(1, params.page ?? 1);
+  const stageFilter = resolveStageFilter(params.category ?? "");
+  const subcategoryFilter = (params.subcategory ?? "").trim();
+  const tagFilter = (params.tag ?? "").trim().toLowerCase();
+  const searchFilter = (params.search ?? "").trim();
+  const sortMode =
+    params.sort === "newest" || params.sort === "popular" ? params.sort : "featured";
+
+  try {
+    await warmupToolRdb();
+
+    const toolRows = await queryAllPages<any>(
+      () =>
+        serverDb
+          .from("tool")
+          .select("*")
+          .eq("status", "PUBLISHED")
+          .order("created_at", { ascending: false })
+          .order("_id", { ascending: true }),
+      { maxRows: 1000 },
+    );
+
+    const authorIds = Array.from(
+      new Set(toolRows.map((t) => String(t.author_id || "")).filter(Boolean)),
+    );
+    const authorMap = await fetchAuthorMap(authorIds);
+
+    const allTools: Tool[] = toolRows
+      .map((tool) => {
+        const id = extractRowId(tool);
+        if (!id) return null;
+        const tags = normalizeTags(tool.tags);
+        const subcategory = tool.subcategory ?? null;
+        const profile = tool.author_id ? authorMap[tool.author_id] : undefined;
+        return {
+          id,
+          title: tool.title,
+          description: cleanToolDescription(
+            tool.description,
+            tool.title,
+            subcategory,
+            tags,
+          ),
+          category: tool.category,
+          subcategory,
+          stage: mapToResearchStage(tool.category, subcategory),
+          tags,
+          officialUrl: tool.official_url,
+          docsUrl: tool.docs_url,
+          quickStart: tool.quick_start,
+          integrationGuide: tool.integration_guide,
+          readmeContent: tool.readme_content ?? null,
+          likeCount: tool.like_count ?? 0,
+          viewCount: tool.view_count ?? 0,
+          author: profile
+            ? { ...profile, hasProfile: true }
+            : {
+                id: tool.author_id || "imported",
+                name: tool.author_name ?? "Open Source",
+                avatar: null,
+                hasProfile: false,
+              },
+          createdAt: tool.created_at,
+        };
+      })
+      .filter(Boolean) as Tool[];
+
+    const stageCounts = Object.fromEntries(
+      RESEARCH_STAGE_KEYS.map((k) => [k, 0]),
+    ) as Record<ResearchStageKey, number>;
+    const tagCounts: Record<string, number> = {};
+
+    for (const t of allTools) {
+      const stage = t.stage ?? mapToResearchStage(t.category, t.subcategory);
+      stageCounts[stage] = (stageCounts[stage] ?? 0) + 1;
+      for (const tag of t.tags) {
+        if (tag) tagCounts[tag] = (tagCounts[tag] ?? 0) + 1;
+      }
+    }
+
+    const facets: ToolFacets = {
+      totalPublished: allTools.length,
+      stageCounts,
+      topTags: Object.entries(tagCounts)
+        .map(([tag, count]) => ({ tag, count }))
+        .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
+        .slice(0, 24),
+    };
+
+    const searchTerms = expandSearchSynonyms(searchFilter);
+
+    const filtered = allTools.filter((t) => {
+      if (stageFilter && !matchesStageFilter(t.category, t.subcategory, stageFilter)) {
+        return false;
+      }
+      if (subcategoryFilter && t.subcategory !== subcategoryFilter) {
+        return false;
+      }
+      if (tagFilter && !t.tags.some((tg) => tg.toLowerCase() === tagFilter)) {
+        return false;
+      }
+      if (searchTerms.length > 0) {
+        const hay = [
+          t.title,
+          t.description ?? "",
+          t.category,
+          t.subcategory ?? "",
+          t.tags.join(" "),
+          t.quickStart ?? "",
+        ]
+          .join("\n")
+          .toLowerCase();
+        if (!searchTerms.some((term) => hay.includes(term.toLowerCase()))) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    const sorted = [...filtered];
+    if (sortMode === "newest") {
+      sorted.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    } else if (sortMode === "popular") {
+      sorted.sort(
+        (a, b) =>
+          (b.likeCount ?? 0) - (a.likeCount ?? 0) ||
+          (b.viewCount ?? 0) - (a.viewCount ?? 0),
+      );
+    } else {
+      sorted.sort(
+        (a, b) =>
+          (b.readmeContent ? 1 : 0) - (a.readmeContent ? 1 : 0) ||
+          (b.likeCount ?? 0) - (a.likeCount ?? 0) ||
+          String(b.createdAt).localeCompare(String(a.createdAt)),
+      );
+    }
+
+    const total = sorted.length;
+    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const safePage = Math.min(page, totalPages);
+    const paged = sorted.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+    return { tools: paged, total, totalPages, facets, loadError: null };
+  } catch (error) {
+    console.error("Failed to fetch tools library:", error);
+    return {
+      tools: [],
+      total: 0,
+      totalPages: 1,
+      facets: {
+        totalPublished: 0,
+        stageCounts: Object.fromEntries(
+          RESEARCH_STAGE_KEYS.map((k) => [k, 0]),
+        ) as Record<ResearchStageKey, number>,
+        topTags: [],
+      },
+      loadError: error instanceof Error ? error.message : "CloudBase request failed.",
+    };
   }
 }
 

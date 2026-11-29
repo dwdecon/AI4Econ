@@ -6,6 +6,9 @@ const CATEGORY_THEME: Record<string, string> = {
   文献: "border-sky-300 bg-sky-100 text-sky-800",
   Literature: "border-sky-300 bg-sky-100 text-sky-800",
 
+  理论: "border-indigo-300 bg-indigo-100 text-indigo-800",
+  Theory: "border-indigo-300 bg-indigo-100 text-indigo-800",
+
   数据: "border-emerald-300 bg-emerald-100 text-emerald-800",
   Data: "border-emerald-300 bg-emerald-100 text-emerald-800",
 

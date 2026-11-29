@@ -12,12 +12,7 @@ interface ReadmeTocProps {
 export default function ReadmeToc({ items, label }: ReadmeTocProps) {
   const [activeSlug, setActiveSlug] = useState<string>("");
   const [tooltip, setTooltip] = useState<{ text: string; x: number; y: number } | null>(null);
-  const [mounted, setMounted] = useState(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     if (items.length === 0) return;
@@ -103,7 +98,8 @@ export default function ReadmeToc({ items, label }: ReadmeTocProps) {
         ))}
       </ul>
 
-      {mounted && tooltip &&
+      {tooltip &&
+        typeof document !== "undefined" &&
         createPortal(
           <div
             style={{
@@ -116,10 +112,10 @@ export default function ReadmeToc({ items, label }: ReadmeTocProps) {
               borderRadius: 6,
               fontSize: 11,
               lineHeight: 1.4,
-              background: "#ffffff",
+              background: "var(--color-bg-card)",
               border: "1px solid var(--color-border)",
-              boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-              color: "var(--color-text-secondary)",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.18)",
+              color: "var(--color-text-primary)",
               pointerEvents: "none",
               whiteSpace: "normal",
               wordBreak: "break-word",

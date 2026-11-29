@@ -5,7 +5,6 @@ import { getHomeContent } from "./content";
 
 const FEATURE_ICONS: LucideIcon[] = [Sparkles, RefreshCw, Zap];
 const FEATURE_ACCENTS = ["#f97316", "#06b6d4", "#ec4899"];
-const FEATURE_TAGS = ["MOD-01", "MOD-02", "MOD-03"];
 
 export default async function FeaturesGrid() {
   const locale = await getLocale();
@@ -53,7 +52,6 @@ export default async function FeaturesGrid() {
               {content.features.cards.map((feature, index) => {
                 const Icon = FEATURE_ICONS[index % FEATURE_ICONS.length];
                 const accent = FEATURE_ACCENTS[index % FEATURE_ACCENTS.length];
-                const tag = FEATURE_TAGS[index % FEATURE_TAGS.length];
 
                 return (
                   <Reveal
@@ -64,7 +62,7 @@ export default async function FeaturesGrid() {
                     className={index === 0 ? "md:col-span-2" : ""}
                   >
                     <div className="group relative h-full overflow-hidden rounded-[2rem] border border-white/5 bg-white/[0.02] p-8 transition-all duration-700 hover:border-white/10 hover:bg-white/[0.04]">
-                      {/* 顶部标签 */}
+                      {/* 顶部图标 */}
                       <div className="mb-10 flex items-center justify-between">
                         <div
                           className="flex h-12 w-12 items-center justify-center rounded-xl transition-all duration-500 group-hover:scale-110"
@@ -72,9 +70,6 @@ export default async function FeaturesGrid() {
                         >
                           <Icon size={24} />
                         </div>
-                        <span className="rounded border border-white/10 px-2 py-0.5 font-mono text-[10px] tracking-widest text-white/20">
-                          [{tag}]
-                        </span>
                       </div>
 
                       <div className="max-w-xl">
@@ -100,13 +95,12 @@ export default async function FeaturesGrid() {
             </div>
 
             {/* 底部装饰 */}
-            <div className="mt-12 flex items-center justify-between px-4">
+            <div className="mt-12 flex items-center justify-start px-4">
               <div className="flex gap-2">
                 {[...Array(4)].map((_, i) => (
                   <div key={i} className="h-1 w-1 rounded-full bg-white/10" />
                 ))}
               </div>
-              <span className="font-mono text-[10px] text-white/10">STABLE_RELEASE_V1.0</span>
             </div>
           </div>
 

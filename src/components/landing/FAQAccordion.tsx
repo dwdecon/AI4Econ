@@ -67,8 +67,7 @@ export default function FAQAccordion() {
                 id="ai-assistant-trigger"
                 className="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/5 px-10 py-5 text-[15px] font-bold transition-all hover:bg-white hover:text-black"
                 onClick={() => {
-                  /* TODO: 接入网站 AI 助手 */
-                  window.alert("AI 助手功能即将上线，敬请期待！");
+                  window.dispatchEvent(new CustomEvent("econagora:open-search"));
                 }}
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

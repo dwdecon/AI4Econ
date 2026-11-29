@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import PageShell from "@/components/layout/PageShell";
+import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import AccountForm from "@/components/account/AccountForm";
 import SecuritySection from "@/components/account/SecuritySection";
 import MyContentSection from "@/components/account/MyContentSection";
@@ -108,39 +109,30 @@ export default function AccountPage() {
     );
   }
 
-  const tabs: { id: Tab; label: string }[] = locale === "en"
+  const tabs: { value: Tab; label: string }[] = locale === "en"
     ? [
-        { id: "profile", label: "Profile" },
-        { id: "security", label: "Security" },
-        { id: "content", label: "My Content" },
+        { value: "profile", label: "Profile" },
+        { value: "security", label: "Security" },
+        { value: "content", label: "My Content" },
       ]
     : [
-        { id: "profile", label: "基本信息" },
-        { id: "security", label: "账号安全" },
-        { id: "content", label: "我的内容" },
+        { value: "profile", label: "基本信息" },
+        { value: "security", label: "账号安全" },
+        { value: "content", label: "我的内容" },
       ];
 
   return (
-    <PageShell width="3xl">
-      <div className="mb-8">
-        <h1 className="text-3xl font-semibold text-[var(--color-text-primary)]">{t.title}</h1>
-      </div>
-
-      {/* Tabs */}
-      <div className="mb-6 flex gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)] p-1">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
-              activeTab === tab.id
-                ? "bg-[var(--color-bg-card)] text-[var(--color-text-primary)] shadow-sm"
-                : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+    <PageShell width="3xl" className="pb-20">
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="font-heading text-3xl font-bold text-[var(--foreground)]">
+          {t.title}
+        </h1>
+        <SegmentedTabs
+          options={tabs}
+          value={activeTab}
+          onChange={setActiveTab}
+          ariaLabel={t.title}
+        />
       </div>
 
       {/* Tab content */}

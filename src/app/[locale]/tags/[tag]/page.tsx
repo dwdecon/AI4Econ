@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -5,6 +6,18 @@ import PageShell from "@/components/layout/PageShell";
 import Reveal from "@/components/shared/Reveal";
 import BlogCard from "@/components/blog/BlogCard";
 import { getPostsByTag, getAllTags } from "@/lib/blog-data";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; tag: string }>;
+}): Promise<Metadata> {
+  const { locale, tag } = await params;
+  const decoded = decodeURIComponent(tag);
+  return {
+    title: locale === "en" ? `Tag: ${decoded}` : `标签：${decoded}`,
+  };
+}
 
 const copy = {
   zh: {
@@ -30,7 +43,6 @@ export default async function TagDetailPage({
   const decodedTag = decodeURIComponent(tag);
   const posts = await getPostsByTag(decodedTag, locale);
 
-  // Validate tag exists
   const allTags = await getAllTags(locale);
   if (!allTags.includes(decodedTag)) {
     notFound();
@@ -38,35 +50,32 @@ export default async function TagDetailPage({
 
   return (
     <PageShell className="pb-20">
-      {/* Back */}
       <Link
         href="/tags"
-        className="inline-flex items-center gap-2 text-[14px] font-medium text-[var(--color-text-secondary)] transition hover:text-[var(--color-text-primary)]"
+        className="inline-flex items-center gap-2 text-[14px] font-medium text-[var(--muted-foreground)] transition hover:text-[var(--foreground)]"
       >
         <ArrowLeft className="h-4 w-4" />
         {t.back}
       </Link>
 
-      {/* Header */}
       <Reveal threshold={0.12}>
-        <header className="mt-12">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.22em] text-[var(--color-text-muted)]">
+        <header className="mt-10">
+          <p className="font-mono text-[11.5px] font-semibold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
             Tag
           </p>
-          <h1 className="mt-4 text-[36px] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--color-text-primary)] md:text-[48px]">
+          <h1 className="font-heading mt-3 text-[34px] font-bold leading-[1.18] tracking-[-0.02em] text-[var(--foreground)] md:text-[44px]">
             {decodedTag}
           </h1>
-          <p className="mt-4 text-[15px] text-[var(--color-text-secondary)]">
+          <p className="mt-3 text-[15px] text-[var(--muted-foreground)]">
             {posts.length} {t.articles}
           </p>
         </header>
       </Reveal>
 
-      {/* Posts */}
       <section className="mt-12">
         {posts.length === 0 ? (
           <Reveal threshold={0.12}>
-            <p className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-8 text-[15px] text-[var(--color-text-secondary)]">
+            <p className="rounded-[14px] border border-[var(--border)] bg-[var(--card)] p-8 text-[15px] text-[var(--muted-foreground)]">
               {t.empty}
             </p>
           </Reveal>

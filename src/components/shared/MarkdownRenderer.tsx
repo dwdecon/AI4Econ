@@ -2,13 +2,19 @@
 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { Link } from "@/i18n/navigation";
 import CodeBlock from "@/components/shared/CodeBlock";
 import { slugify, TocItem } from "@/lib/readme";
+import {
+  resolveSkillRelativeHref,
+  type SkillLinkContext,
+} from "@/lib/skill-presenters";
 
 interface MarkdownRendererProps {
   content: string;
   className?: string;
   tocItems?: TocItem[];
+  skillLinkContext?: SkillLinkContext;
 }
 
 const OUTER_MARKDOWN_FENCE = /^\s*```(?:markdown|md)\s*\n([\s\S]*?)\n?```\s*$/i;
@@ -100,6 +106,7 @@ export default function MarkdownRenderer({
   content,
   className = "",
   tocItems = [],
+  skillLinkContext,
 }: MarkdownRendererProps) {
   const normalised = normaliseMarkdownContent(content);
 
@@ -201,16 +208,62 @@ export default function MarkdownRenderer({
               {children}
             </blockquote>
           ),
-          a: ({ href, children }) => (
-            <a
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary hover:underline"
-            >
-              {children}
-            </a>
+          table: ({ children }) => (
+            <div className="not-prose my-5 overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-surface)]">
+              <table className="w-full border-collapse text-left text-sm">
+                {children}
+              </table>
+            </div>
           ),
+          thead: ({ children }) => (
+            <thead className="border-b border-[var(--color-border)] bg-[var(--color-bg-surface-strong)] text-xs font-semibold text-[var(--color-text-primary)]">
+              {children}
+            </thead>
+          ),
+          th: ({ children }) => (
+            <th className="whitespace-nowrap px-3.5 py-2.5">{children}</th>
+          ),
+          td: ({ children }) => (
+            <td className="border-t border-[var(--color-border)]/70 px-3.5 py-2.5 align-top text-[var(--color-text-secondary)]">
+              {children}
+            </td>
+          ),
+          a: ({ href, children }) => {
+            if (skillLinkContext) {
+              const resolved = resolveSkillRelativeHref(href, skillLinkContext);
+              if (resolved.internal) {
+                return (
+                  <Link
+                    href={resolved.href}
+                    className="text-primary hover:underline"
+                  >
+                    {children}
+                  </Link>
+                );
+              }
+              const isHash = resolved.href.startsWith("#");
+              return (
+                <a
+                  href={resolved.href}
+                  target={isHash ? undefined : "_blank"}
+                  rel={isHash ? undefined : "noopener noreferrer"}
+                  className="text-primary hover:underline"
+                >
+                  {children}
+                </a>
+              );
+            }
+            return (
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:underline"
+              >
+                {children}
+              </a>
+            );
+          },
         }}
       >
         {normalised}

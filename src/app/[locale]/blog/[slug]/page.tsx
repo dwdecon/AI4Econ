@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -5,6 +6,7 @@ import PageShell from "@/components/layout/PageShell";
 import Reveal from "@/components/shared/Reveal";
 import BlogPostContent from "@/components/blog/BlogPostContent";
 import BlogAuthorCard from "@/components/blog/BlogAuthorCard";
+import BlogNewsletterBox from "@/components/blog/BlogNewsletterBox";
 import BlogRelatedPosts from "@/components/blog/BlogRelatedPosts";
 import BlogViewCounter from "@/components/blog/BlogViewCounter";
 import TableOfContents from "@/components/blog/TableOfContents";
@@ -30,6 +32,22 @@ export async function generateStaticParams() {
     console.error("[Blog] generateStaticParams error:", error);
     return [];
   }
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const post = await getBlogPostBySlug(slug, locale);
+  if (!post) {
+    return { title: locale === "en" ? "Article Not Found" : "文章未找到" };
+  }
+  return {
+    title: post.frontmatter.seoTitle || post.frontmatter.title,
+    description: post.frontmatter.seoDescription || post.frontmatter.excerpt,
+  };
 }
 
 const copy = {
@@ -131,7 +149,7 @@ export default async function BlogDetailPage({
           </Reveal>
 
           <Reveal delay={60} threshold={0.12}>
-            <h1 className="mt-6 text-[36px] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--color-text-primary)] md:text-[48px]">
+            <h1 className="font-heading mt-6 text-[34px] font-bold leading-[1.18] tracking-[-0.02em] text-[var(--color-text-primary)] md:text-[44px]">
               {post.title}
             </h1>
           </Reveal>
@@ -263,14 +281,15 @@ export default async function BlogDetailPage({
           </aside>
         </div>
 
-        {/* Author Card */}
+        {/* Author Card & Newsletter */}
         <Reveal delay={140} threshold={0.12}>
-          <div className="mt-12 max-w-[720px]">
+          <div className="mt-12 max-w-[720px] space-y-6">
             <BlogAuthorCard
               name={post.author}
               role={post.authorRole}
               locale={locale}
             />
+            <BlogNewsletterBox locale={locale} />
           </div>
         </Reveal>
       </PageShell>

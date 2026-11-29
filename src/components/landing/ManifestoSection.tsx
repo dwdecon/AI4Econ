@@ -9,15 +9,23 @@ export default async function ManifestoSection() {
   const locale = await getLocale();
   const content = getHomeContent(locale);
 
-  // Fetch real counts from DB
-  const [prompts, skills] = await Promise.all([
-    serverDb.from("prompt").select("_id", { count: "exact" }).eq("status", "PUBLISHED").limit(1),
-    serverDb.from("skill").select("_id", { count: "exact" }).eq("status", "PUBLISHED").limit(1),
-  ]);
+  // Fetch real counts from DB with graceful fallback
+  let promptCount = 0;
+  let skillCount = 0;
+  try {
+    const [prompts, skills] = await Promise.all([
+      serverDb.from("prompt").select("_id", { count: "exact" }).eq("status", "PUBLISHED").limit(1),
+      serverDb.from("skill").select("_id", { count: "exact" }).eq("status", "PUBLISHED").limit(1),
+    ]);
+    promptCount = prompts.count ?? 0;
+    skillCount = skills.count ?? 0;
+  } catch (error) {
+    console.error("[ManifestoSection] Failed to load stats:", error);
+  }
 
   const metrics = [
-    { value: `${prompts.count ?? 0}+`, label: locale === "zh" ? "提示词模板" : "Prompt templates" },
-    { value: `${skills.count ?? 0}+`, label: locale === "zh" ? "可复用技能" : "Reusable Skills" },
+    { value: String(promptCount), label: locale === "zh" ? "提示词模板" : "Prompt templates" },
+    { value: String(skillCount), label: locale === "zh" ? "可复用技能" : "Reusable Skills" },
   ];
 
   return (

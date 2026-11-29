@@ -1,33 +1,32 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import type { Metadata } from "next";
+import { Plus } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import PageShell from "@/components/layout/PageShell";
-import { db } from "@/lib/cloudbase";
-import { normalizeTags } from "@/lib/rdb-utils";
-import { queryAllPages } from "@/lib/rdb-pagination";
-import { fetchPublicProfiles } from "@/lib/public-profiles";
 import PostCard from "@/components/community/PostCard";
 import Pagination from "@/components/shared/Pagination";
+import { serverDb } from "@/lib/rdb-server";
+import { queryAllPages } from "@/lib/rdb-pagination";
+import { extractRowId, normalizeTags } from "@/lib/rdb-utils";
 
 const PAGE_SIZE = 10;
 
-interface PostRow {
-  _id: string;
-  title: string;
-  content: string;
-  tags: string[] | string | null;
-  is_agent_post: boolean;
-  like_count: number;
-  created_at: string;
-  author_id: string;
-}
-
-interface Author {
-  id: string;
-  name: string;
-  avatar: string | null;
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return locale === "en"
+    ? {
+        title: "Community",
+        description:
+          "Discuss empirical methodology, paper replication, and AI agent research workflows with economists.",
+      }
+    : {
+        title: "学术社区",
+        description:
+          "面向经济学与社会科学研究者的方法论交流、论文复现挑战与 AI 工作流讨论社区。",
+      };
 }
 
 interface PostCardData {
@@ -38,133 +37,177 @@ interface PostCardData {
   isAgentPost: boolean;
   likeCount: number;
   createdAt: Date;
-  author: Author;
+  author: { id: string; name: string; avatar: string | null };
   _count: { comments: number };
 }
 
-export default function CommunityPage() {
-  const searchParams = useSearchParams();
-  const page = Number(searchParams.get("page")) || 1;
+export default async function CommunityPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { locale } = await params;
+  const resolvedSearchParams = await searchParams;
+  const isEn = locale === "en";
+  const pageParam =
+    typeof resolvedSearchParams.page === "string"
+      ? resolvedSearchParams.page
+      : "1";
+  const page = Math.max(1, parseInt(pageParam, 10) || 1);
 
-  const [posts, setPosts] = useState<PostCardData[]>([]);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
+  let posts: PostCardData[] = [];
+  let totalPages = 1;
+  let loadError = "";
 
-  useEffect(() => {
-    let cancelled = false;
+  try {
+    const countResponse = await serverDb
+      .from("post")
+      .select("_id", { count: "exact" })
+      .eq("status", "PUBLISHED")
+      .limit(1);
 
-    async function fetchPosts() {
-      setLoading(true);
-      setLoadError("");
+    if (countResponse.error) {
+      throw new Error(countResponse.error.message || "Failed to load posts.");
+    }
 
-      try {
-        const [countResponse, postsResponse] = await Promise.all([
-          db.from("post").select("_id", { count: "exact" }).eq("status", "PUBLISHED").limit(1),
-          db.from("post")
-            .select("*")
-            .eq("status", "PUBLISHED")
-            .order("created_at", { ascending: false })
-            .order("_id")
-            .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
-        ]);
+    const total = countResponse.count ?? 0;
+    totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const safePage = Math.min(page, totalPages);
 
-        if (cancelled) return;
-        if (countResponse.error || postsResponse.error) {
-          throw new Error(countResponse.error?.message || postsResponse.error?.message || "Failed to load posts.");
-        }
+    const postsResponse = await serverDb
+      .from("post")
+      .select("*")
+      .eq("status", "PUBLISHED")
+      .order("created_at", { ascending: false })
+      .order("_id")
+      .range((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE - 1);
 
-        const rows = (postsResponse.data as PostRow[]) || [];
-        const total = countResponse.count ?? 0;
-        setTotalPages(Math.max(1, Math.ceil(total / PAGE_SIZE)));
+    if (postsResponse.error) {
+      throw new Error(postsResponse.error.message || "Failed to load posts.");
+    }
 
-        const authorIds = [...new Set(rows.map((post) => post.author_id))];
-        const authorMap: Record<string, Author> = await fetchPublicProfiles(authorIds);
+    const rows = (postsResponse.data as any[]) || [];
+    const authorIds = Array.from(
+      new Set(
+        rows
+          .map((post) => String(post.author_id || ""))
+          .filter((id) => Boolean(id) && id !== "null"),
+      ),
+    );
 
-        const postIds = rows.map((post) => post._id);
-        const commentCountMap: Record<string, number> = {};
-
-        if (postIds.length > 0) {
-          const commentRows = await queryAllPages<{ target_id: string }>(() => db
-            .from("comment")
-            .select("target_id")
-            .eq("target_type", "POST")
-            .in("target_id", postIds)
-            .order("_id"));
-
-          for (const comment of ((commentRows as { target_id: string }[]) || [])) {
-            commentCountMap[comment.target_id] =
-              (commentCountMap[comment.target_id] || 0) + 1;
-          }
-        }
-
-        setPosts(
-          rows.map((post) => ({
-            id: post._id,
-            title: post.title,
-            content: post.content,
-            tags: normalizeTags(post.tags),
-            isAgentPost: post.is_agent_post ?? false,
-            likeCount: post.like_count ?? 0,
-            createdAt: new Date(post.created_at),
-            author:
-              authorMap[post.author_id] ?? {
-                id: post.author_id,
-                name: "Unknown",
-                avatar: null,
-              },
-            _count: { comments: commentCountMap[post._id] ?? 0 },
-          })),
-        );
-      } catch (error) {
-        if (!cancelled) {
-          console.error("Failed to fetch posts:", error);
-          setLoadError(error instanceof Error ? error.message : "Failed to load posts.");
-          setPosts([]);
-          setTotalPages(1);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+    const authorMap: Record<
+      string,
+      { id: string; name: string; avatar: string | null }
+    > = {};
+    for (let i = 0; i < authorIds.length; i += 100) {
+      const batch = authorIds.slice(i, i + 100);
+      const { data: profiles } = await serverDb
+        .from("user_profile")
+        .select("cloudbase_uid, name, avatar")
+        .in("cloudbase_uid", batch);
+      for (const p of (profiles as any[]) || []) {
+        authorMap[p.cloudbase_uid] = {
+          id: p.cloudbase_uid,
+          name: p.name,
+          avatar: p.avatar,
+        };
       }
     }
 
-    fetchPosts();
-    return () => {
-      cancelled = true;
-    };
-  }, [page]);
+    const postIds = rows
+      .map((post) => extractRowId(post) || String(post._id || ""))
+      .filter(Boolean);
+    const commentCountMap: Record<string, number> = {};
 
-  if (loading) {
-    return (
-      <PageShell width="3xl">
-        <p className="py-20 text-center text-[var(--color-text-secondary)]">Loading posts...</p>
-      </PageShell>
-    );
+    if (postIds.length > 0) {
+      const commentRows = await queryAllPages<{ target_id: string }>(() =>
+        serverDb
+          .from("comment")
+          .select("target_id")
+          .eq("target_type", "POST")
+          .in("target_id", postIds)
+          .order("_id"),
+      );
+
+      for (const comment of commentRows || []) {
+        commentCountMap[comment.target_id] =
+          (commentCountMap[comment.target_id] || 0) + 1;
+      }
+    }
+
+    posts = rows
+      .map((post) => {
+        const id = extractRowId(post) || String(post._id || "");
+        if (!id) return null;
+        return {
+          id,
+          title: post.title,
+          content: post.content,
+          tags: normalizeTags(post.tags),
+          isAgentPost: Boolean(post.is_agent_post),
+          likeCount: post.like_count ?? 0,
+          createdAt: new Date(post.created_at),
+          author: authorMap[post.author_id] ?? {
+            id: post.author_id || "guest",
+            name: post.author_name || (isEn ? "Researcher" : "研究者"),
+            avatar: null,
+          },
+          _count: { comments: commentCountMap[id] ?? 0 },
+        };
+      })
+      .filter(Boolean) as PostCardData[];
+  } catch (error) {
+    console.error("Failed to fetch community posts:", error);
+    loadError =
+      error instanceof Error ? error.message : "Failed to load posts.";
   }
 
   return (
-    <PageShell width="3xl">
-      <div className="mb-16 pt-16 pb-8 flex items-center justify-between border-b border-[var(--color-border)]">
-        <h1 className="text-5xl font-semibold tracking-[-1.5px] text-[var(--color-text-primary)]">Community</h1>
+    <PageShell width="3xl" className="pb-20">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-6 pt-4">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
+            {isEn ? "Discourse" : "Community"}
+          </p>
+          <h1 className="font-heading mt-1.5 text-3xl font-bold tracking-[-0.02em] text-[var(--foreground)] md:text-4xl">
+            {isEn ? "Community Discussions" : "学术讨论社区"}
+          </h1>
+        </div>
         <Link
           href="/community/new"
-          className="rounded-md bg-[var(--color-text-primary)] text-[var(--color-bg)] px-4 py-2 text-sm font-medium transition hover:opacity-80 shadow-[var(--shadow-inset-button)]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--primary)] px-4 text-[13px] font-medium text-[var(--primary-foreground)] shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] transition-colors hover:bg-[#2a2a2a]"
         >
-          New Post
+          <Plus className="h-4 w-4" />
+          <span>{isEn ? "New Post" : "发布讨论"}</span>
         </Link>
       </div>
-      {loadError ? <p role="alert" className="py-8 text-red-500">{loadError}</p> : null}
+
+      {loadError ? (
+        <p role="alert" className="py-8 text-sm text-[var(--destructive)]">
+          {loadError}
+        </p>
+      ) : null}
+
       <div className="flex flex-col gap-4">
         {posts.map((post) => (
           <PostCard key={post.id} post={post} />
         ))}
       </div>
+
       {!loadError && posts.length === 0 ? (
-        <p className="py-20 text-center text-[var(--color-text-secondary)]">No posts yet.</p>
+        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--card)] py-16 text-center text-sm text-[var(--muted-foreground)]">
+          {isEn ? "No discussions yet." : "暂无社区讨论帖，欢迎点击右上角发布第一条学术话题。"}
+        </div>
       ) : null}
-      <Pagination currentPage={page} totalPages={totalPages} basePath="/community" />
+
+      <Pagination
+        currentPage={Math.min(page, totalPages)}
+        totalPages={totalPages}
+        basePath="/community"
+        locale={locale}
+      />
     </PageShell>
   );
 }

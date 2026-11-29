@@ -66,22 +66,22 @@ export default function BlogPostContent({ content }: BlogPostContentProps) {
         rehypePlugins={[rehypeHighlight, rehypeSlug]}
         components={{
           h2: ({ children }) => (
-            <h2 className="mt-16 mb-6 text-[28px] font-semibold leading-[1.3] tracking-[-0.02em] text-[var(--color-text-primary)]">
+            <h2 className="font-heading mt-14 mb-5 text-[26px] font-bold leading-[1.3] tracking-[-0.02em] text-[var(--color-text-primary)]">
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="mt-12 mb-4 text-[22px] font-semibold leading-[1.3] tracking-[-0.01em] text-[var(--color-text-primary)]">
+            <h3 className="font-heading mt-10 mb-4 text-[21px] font-bold leading-[1.35] tracking-[-0.01em] text-[var(--color-text-primary)]">
               {children}
             </h3>
           ),
           h4: ({ children }) => (
-            <h4 className="mt-8 mb-3 text-[18px] font-semibold leading-[1.4] text-[var(--color-text-primary)]">
+            <h4 className="font-heading mt-8 mb-3 text-[17.5px] font-semibold leading-[1.4] text-[var(--color-text-primary)]">
               {children}
             </h4>
           ),
           p: ({ children }) => (
-            <p className="mb-6 text-[16px] leading-[1.8] text-[var(--color-text-secondary)]">
+            <p className="mb-6 text-[16px] leading-[1.75] text-[var(--color-text-secondary)]">
               {children}
             </p>
           ),
@@ -99,7 +99,7 @@ export default function BlogPostContent({ content }: BlogPostContentProps) {
             <li className="pl-2">{children}</li>
           ),
           blockquote: ({ children }) => (
-            <blockquote className="mb-6 border-l-2 border-[var(--color-primary)] pl-6 text-[16px] leading-[1.7] text-[var(--color-text-secondary)] italic">
+            <blockquote className="mb-6 border-l-2 border-[var(--brand)] pl-6 text-[16px] leading-[1.75] text-[var(--color-text-secondary)] italic">
               {children}
             </blockquote>
           ),
@@ -107,7 +107,7 @@ export default function BlogPostContent({ content }: BlogPostContentProps) {
             const isInline = !className;
             if (isInline) {
               return (
-                <code className="rounded-[4px] bg-[var(--color-bg-surface)] px-1.5 py-0.5 text-[14px] font-mono text-[var(--color-primary)]">
+                <code className="rounded-[4px] bg-[var(--color-bg-surface)] px-1.5 py-0.5 text-[14px] font-mono text-[var(--brand)]">
                   {children}
                 </code>
               );

@@ -3,47 +3,36 @@
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { getHomeContent, localizeHref } from "@/components/landing/content";
-
-function BrandMark() {
-  return (
-    <svg width="25" height="25" viewBox="0 0 100 100">
-      <defs>
-        <linearGradient id="footer-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" style={{ stopColor: '#f97316', stopOpacity: 1 }} />
-          <stop offset="100%" style={{ stopColor: '#ec4899', stopOpacity: 1 }} />
-        </linearGradient>
-      </defs>
-      <circle cx="50" cy="50" r="40" stroke="url(#footer-grad)" strokeWidth="14" fill="none" />
-    </svg>
-  );
-}
+import BrandMark from "./BrandMark";
 
 export default function Footer() {
   const locale = useLocale();
+  const isEn = locale === "en";
   const content = getHomeContent(locale);
 
   return (
-    <footer className="bg-black pt-20 pb-16">
+    <footer className="bg-black pt-20 pb-16 text-white">
       <div className="mx-auto max-w-[1440px] px-6">
-        <div className="mb-20 grid grid-cols-1 gap-20 lg:grid-cols-3 lg:gap-24">
-          <div>
-            <Link href="/" className="mb-12 flex items-center gap-3">
-              <BrandMark />
-              <span className="text-3xl font-medium tracking-[-0.05em] text-white">
-                EconAgora
+        <div className="mb-16 grid grid-cols-1 gap-16 lg:grid-cols-4 lg:gap-16">
+          <div className="lg:col-span-2">
+            <Link href="/" className="mb-8 flex items-center gap-3 text-white">
+              <BrandMark size={30} />
+              <span className="text-[26px] leading-none tracking-[-0.04em]">
+                <span className="font-semibold">Econ</span>
+                <span className="font-normal opacity-90">Agora</span>
               </span>
             </Link>
-            <p className="max-w-xs text-[18px] leading-relaxed text-gray-400">
+            <p className="max-w-sm text-[16px] leading-relaxed text-gray-400">
               {content.footer.description}
             </p>
           </div>
 
           {content.footer.groups.map((group) => (
             <div key={group.title}>
-              <h4 className="mb-12 text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500">
+              <h4 className="mb-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-500">
                 {group.title}
               </h4>
-              <ul className="space-y-6">
+              <ul className="space-y-4">
                 {group.items.map((item) => {
                   const href = localizeHref(locale, item.href);
 
@@ -54,7 +43,7 @@ export default function Footer() {
                           href={href}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[18px] font-medium text-gray-300 transition-colors duration-300 hover:text-white"
+                          className="text-[15px] font-medium text-gray-300 transition-colors duration-200 hover:text-white"
                         >
                           {item.label}
                         </a>
@@ -64,12 +53,12 @@ export default function Footer() {
 
                   return (
                     <li key={item.label}>
-                      <a
-                        href={href}
-                        className="text-[18px] font-medium text-gray-300 transition-colors duration-300 hover:text-white"
+                      <Link
+                        href={item.href}
+                        className="text-[15px] font-medium text-gray-300 transition-colors duration-200 hover:text-white"
                       >
                         {item.label}
-                      </a>
+                      </Link>
                     </li>
                   );
                 })}
@@ -78,19 +67,28 @@ export default function Footer() {
           ))}
         </div>
 
-        <div className="flex flex-col items-center justify-between gap-8 border-t border-gray-800 pt-12 md:flex-row">
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500">
+        <div className="flex flex-col items-center justify-between gap-4 border-t border-gray-800 pt-8 md:flex-row">
+          <p className="text-[12px] text-gray-500">
             {content.footer.legal}
           </p>
-          <div className="flex items-center gap-8 text-[11px] font-bold uppercase tracking-[0.2em] text-gray-500">
-            <div className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rotate-45 bg-[#ff5a00]" />
-              Research-ready prompts
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rotate-45 bg-[#7a00ff]" />
-              Human + agent workflows
-            </div>
+          <div className="flex flex-wrap items-center gap-6 text-[12px] text-gray-400">
+            <Link href="/about" className="transition-colors hover:text-white">
+              {isEn ? "About" : "关于我们"}
+            </Link>
+            <Link href="/terms" className="transition-colors hover:text-white">
+              {isEn ? "Terms" : "用户协议"}
+            </Link>
+            <Link href="/privacy" className="transition-colors hover:text-white">
+              {isEn ? "Privacy" : "隐私政策"}
+            </Link>
+            <a
+              href="https://github.com/dwdecon/EconAgora"
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-white"
+            >
+              GitHub
+            </a>
           </div>
         </div>
       </div>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Eye } from "lucide-react";
 import { db, getSessionUser } from "@/lib/cloudbase";
+import { SHOW_ENGAGEMENT_COUNTS } from "@/lib/research-stages";
 import LikeButton from "@/components/shared/LikeButton";
 
 const i18n = {
@@ -72,6 +73,10 @@ export default function ToolInteractionBar({
       })
       .catch(() => {});
   }, [toolId]);
+
+  if (!SHOW_ENGAGEMENT_COUNTS) {
+    return null;
+  }
 
   return (
     <div className="mt-6 flex flex-wrap items-center gap-4 text-sm text-[var(--color-text-secondary)]">

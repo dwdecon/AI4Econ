@@ -8,6 +8,10 @@ import type { Prompt } from "@/lib/prompts";
 import type { Skill } from "@/lib/skills";
 import type { Tool } from "@/lib/tools";
 import type { Post } from "@/lib/posts";
+import {
+  enrichSkillForDisplay,
+  formatSkillShowcasePreview,
+} from "@/lib/skill-presenters";
 
 const GRADIENTS = [
   "from-[#ff5a00]/20 to-[#ff2d55]/10",
@@ -55,6 +59,8 @@ export default function ModulesShowcase({
   const tabs = useMemo(() => {
     const staticTabs = content.modules.tabs;
 
+    const CJK_RE = /[\u4e00-\u9fff]/;
+
     return staticTabs.map((tab) => {
       let items: ModuleCardItem[] = tab.items;
 
@@ -69,14 +75,31 @@ export default function ModulesShowcase({
           preview: p.content,
         }));
       } else if (tab.key === "skills" && featuredSkills.length > 0) {
-        items = featuredSkills.map((s) => ({
-          title: s.title,
-          description: s.description || "",
-          tags: s.tags,
-          href: `/skills/${s.id}`,
-          slug: s.id,
-          preview: s.codeExamples || s.tutorial || "",
-        }));
+        items = featuredSkills.map((s) => {
+          const enriched = enrichSkillForDisplay(s, s.packCount ?? 0);
+          return {
+            title:
+              locale === "zh" && enriched.titleZh
+                ? enriched.titleZh
+                : enriched.title,
+            description:
+              (locale === "zh" && enriched.descriptionZh
+                ? enriched.descriptionZh
+                : enriched.description) || "",
+            tags:
+              enriched.tags.length > 0
+                ? enriched.tags
+                : enriched.platforms.length > 0
+                  ? enriched.platforms
+                  : [enriched.category],
+            href: `/skills/${enriched.id}`,
+            slug: enriched.id,
+            preview:
+              s.codeExamples ||
+              s.tutorial ||
+              formatSkillShowcasePreview(enriched),
+          };
+        });
       } else if (tab.key === "tools" && featuredTools.length > 0) {
         items = featuredTools.map((t) => ({
           title: t.title,
@@ -106,9 +129,24 @@ export default function ModulesShowcase({
         }));
       }
 
+      if (locale === "en") {
+        const englishOnly = items.filter((item) => !CJK_RE.test(item.title));
+        items = englishOnly.length > 0 ? englishOnly : tab.items;
+      }
+
       return { ...tab, items };
     });
-  }, [content.modules.tabs, featuredPrompts, featuredSkills, featuredTools, featuredPosts, featuredAgentPosts]);
+  }, [content.modules.tabs, locale, featuredPrompts, featuredSkills, featuredTools, featuredPosts, featuredAgentPosts]);
+
+  const activeTabKey = tabs[activeTab]?.key;
+  const ctaHref =
+    activeTabKey === "skills"
+      ? "/skills"
+      : activeTabKey === "tools"
+        ? "/tools"
+        : activeTabKey === "community" || activeTabKey === "broadcast"
+          ? "/community"
+          : "/prompts";
 
   return (
     <section id="modules" className="relative bg-black py-24">
@@ -132,7 +170,7 @@ export default function ModulesShowcase({
                 {content.modules.description}
               </p>
               <a
-                href={localizeHref(locale, "/prompts")}
+                href={localizeHref(locale, ctaHref)}
                 className="group inline-flex items-center gap-2 text-[14px] font-semibold text-white transition-colors hover:text-[#ff5a00]"
               >
                 {content.modules.cta}

@@ -1,27 +1,46 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import { ArrowLeft, ArrowRight, Calendar } from "lucide-react";
+import { ArrowLeft, BookOpen } from "lucide-react";
 import PageShell from "@/components/layout/PageShell";
 import Reveal from "@/components/shared/Reveal";
 import BlogCard from "@/components/blog/BlogCard";
 import {
   getSeriesById,
   getPostsBySeries,
-  formatBlogDate,
 } from "@/lib/blog-data";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; id: string }>;
+}): Promise<Metadata> {
+  const { locale, id } = await params;
+  const series = await getSeriesById(id);
+  if (!series) {
+    return { title: locale === "en" ? "Series Not Found" : "系列未找到" };
+  }
+  const isEn = locale === "en";
+  return {
+    title: isEn ? series.nameEn || series.name : series.name,
+    description: isEn
+      ? series.descriptionEn || series.description
+      : series.description,
+  };
+}
 
 const copy = {
   zh: {
     back: "返回系列首页",
     articles: "文章列表",
     empty: "该系列暂无已发布文章。",
-    updateFrequency: "更新频率",
+    articleCount: "篇文章",
   },
   en: {
     back: "Back to series",
     articles: "Articles",
     empty: "No published articles in this series yet.",
-    updateFrequency: "Update frequency",
+    articleCount: "articles",
   },
 } as const;
 
@@ -50,7 +69,7 @@ export default async function SeriesDetailPage({
       {/* Back */}
       <Link
         href="/series"
-        className="inline-flex items-center gap-2 text-[14px] font-medium text-[var(--color-text-secondary)] transition hover:text-[var(--color-text-primary)]"
+        className="inline-flex items-center gap-2 text-[14px] font-medium text-[var(--muted-foreground)] transition hover:text-[var(--foreground)]"
       >
         <ArrowLeft className="h-4 w-4" />
         {t.back}
@@ -58,9 +77,9 @@ export default async function SeriesDetailPage({
 
       {/* Series Header */}
       <Reveal threshold={0.12}>
-        <header className="mt-12 overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-bg-card)] px-8 py-12 md:px-12 md:py-16">
+        <header className="relative mt-10 overflow-hidden rounded-[14px] border border-[var(--border)] bg-[var(--card)] px-8 py-12 shadow-[0_1px_0_rgba(0,0,0,0.04)] md:px-12 md:py-14">
           <div
-            className="absolute inset-0 opacity-[0.05]"
+            className="pointer-events-none absolute inset-0 opacity-[0.05]"
             style={{
               background: series.color
                 ? `radial-gradient(circle at top right, ${series.color}, transparent 60%)`
@@ -68,20 +87,18 @@ export default async function SeriesDetailPage({
             }}
           />
           <div className="relative">
-            <div className="flex flex-wrap items-center gap-3 text-[13px] text-[var(--color-text-muted)]">
+            <div className="flex flex-wrap items-center gap-3 font-mono text-[12px] text-[var(--muted-foreground)]">
               <span className="font-medium uppercase tracking-wide">Series</span>
               <span>·</span>
-              <span className="inline-flex items-center gap-1">
-                <Calendar className="h-3.5 w-3.5" />
-                {isEn
-                  ? series.updateFrequencyEn || series.updateFrequency
-                  : series.updateFrequency}
+              <span className="inline-flex items-center gap-1.5">
+                <BookOpen className="h-3.5 w-3.5" />
+                {posts.length} {t.articleCount}
               </span>
             </div>
-            <h1 className="mt-6 text-[36px] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--color-text-primary)] md:text-[48px]">
+            <h1 className="font-heading mt-5 text-[34px] font-bold leading-[1.18] tracking-[-0.02em] text-[var(--foreground)] md:text-[44px]">
               {name}
             </h1>
-            <p className="mt-6 max-w-[680px] text-[18px] leading-[1.7] text-[var(--color-text-secondary)]">
+            <p className="mt-5 max-w-[680px] text-[16.5px] leading-[1.7] text-[var(--muted-foreground)]">
               {description}
             </p>
           </div>
@@ -89,16 +106,16 @@ export default async function SeriesDetailPage({
       </Reveal>
 
       {/* Posts */}
-      <section className="mt-16">
+      <section className="mt-14">
         <Reveal threshold={0.12}>
-          <p className="mb-8 text-[12px] font-semibold uppercase tracking-[0.22em] text-[var(--color-text-muted)]">
+          <p className="mb-7 font-mono text-[11.5px] font-semibold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
             {t.articles}
           </p>
         </Reveal>
 
         {posts.length === 0 ? (
           <Reveal threshold={0.12}>
-            <p className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] p-8 text-[15px] text-[var(--color-text-secondary)]">
+            <p className="rounded-[14px] border border-[var(--border)] bg-[var(--card)] p-8 text-[15px] text-[var(--muted-foreground)]">
               {t.empty}
             </p>
           </Reveal>

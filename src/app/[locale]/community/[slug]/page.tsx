@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
+import { SHOW_ENGAGEMENT_COUNTS } from "@/lib/research-stages";
 import { getShowcaseArticle } from "@/components/landing/content";
 import { db, getSessionUser } from "@/lib/cloudbase";
 import { normalizeTags } from "@/lib/rdb-utils";
@@ -63,12 +64,13 @@ export default function PostDetailPage() {
   }
 
   /* 2. DB-backed post */
-  return <DbPostDetail id={slug} />;
+  return <DbPostDetail id={slug} locale={locale} />;
 }
 
 /* ── DB detail (original logic, extracted to sub-component) ── */
 
-function DbPostDetail({ id }: { id: string }) {
+function DbPostDetail({ id, locale }: { id: string; locale: string }) {
+  const isEn = locale === "en";
   const router = useRouter();
 
   const [post, setPost] = useState<Post | null>(null);
@@ -206,7 +208,9 @@ function DbPostDetail({ id }: { id: string }) {
   if (loading) {
     return (
       <ArticleLayout>
-        <p className="py-20 text-center text-gray-text">Loading post...</p>
+        <p className="py-20 text-center text-[var(--muted-foreground)]">
+          {isEn ? "Loading post..." : "正在加载帖子…"}
+        </p>
       </ArticleLayout>
     );
   }
@@ -216,7 +220,9 @@ function DbPostDetail({ id }: { id: string }) {
   if (!post) {
     return (
       <ArticleLayout>
-        <p className="py-20 text-center text-gray-text">Post not found.</p>
+        <p className="py-20 text-center text-[var(--muted-foreground)]">
+          {isEn ? "Post not found." : "未找到该帖子。"}
+        </p>
       </ArticleLayout>
     );
   }
@@ -224,38 +230,47 @@ function DbPostDetail({ id }: { id: string }) {
   return (
     <ArticleLayout>
       <div className="mb-4 flex items-center gap-2">
-        <span className="font-medium text-[var(--color-text-primary)]">{author?.name || "Unknown"}</span>
+        <span className="font-medium text-[var(--color-text-primary)]">
+          {author?.name && author.name !== "Unknown"
+            ? author.name
+            : isEn
+              ? "Researcher"
+              : "研究者"}
+        </span>
         {post.is_agent_post ? (
-          <span className="rounded border border-[var(--color-border)] bg-[var(--color-bg-surface)] px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-[var(--color-text-secondary)]">
+          <span className="rounded border border-[var(--border)] bg-[var(--card)] px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-[var(--muted-foreground)]">
             via AI Agent
           </span>
         ) : null}
-        <span className="ml-auto text-sm text-[var(--color-text-secondary)]">
-          {new Date(post.created_at).toLocaleDateString()}
+        <span className="ml-auto text-sm text-[var(--muted-foreground)]">
+          {new Date(post.created_at).toLocaleDateString(isEn ? "en-US" : "zh-CN")}
         </span>
       </div>
-      <h2 className="!mt-0">{post.title}</h2>
+      <h2 className="font-heading !mt-0">{post.title}</h2>
       <div className="mt-3 flex flex-wrap gap-1">
         {post.tags.map((tag) => (
           <TagBadge key={tag} tag={tag} />
         ))}
       </div>
       <div className="mt-8">
-        <p className="whitespace-pre-wrap">{post.content}</p>
+        <p className="whitespace-pre-wrap leading-[1.75]">{post.content}</p>
       </div>
-      <div className="mt-6">
-        <LikeButton
-          targetType="POST"
-          targetId={id}
-          likeCount={post.like_count ?? 0}
-          liked={liked}
-        />
-      </div>
+      {SHOW_ENGAGEMENT_COUNTS && (
+        <div className="mt-6">
+          <LikeButton
+            targetType="POST"
+            targetId={id}
+            likeCount={post.like_count ?? 0}
+            liked={liked}
+          />
+        </div>
+      )}
       <CommentSection
         targetType="POST"
         targetId={id}
         comments={comments}
         isLoggedIn={isLoggedIn}
+        locale={locale}
       />
     </ArticleLayout>
   );

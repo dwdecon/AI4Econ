@@ -40,7 +40,7 @@ export default function BlogCard({
               <span>·</span>
               <time>{formatBlogDate(date, locale)}</time>
             </div>
-            <h3 className="mt-2 text-[18px] font-semibold leading-[1.4] tracking-[-0.01em] text-[var(--color-text-primary)] transition group-hover:text-[var(--color-primary)]">
+            <h3 className="font-heading mt-2 text-[18px] font-bold leading-[1.4] tracking-[-0.01em] text-[var(--color-text-primary)] transition group-hover:text-[var(--brand)]">
               {title}
             </h3>
             <p className="mt-2 line-clamp-2 text-[14px] leading-[1.6] text-[var(--color-text-secondary)]">
@@ -79,7 +79,7 @@ export default function BlogCard({
       </div>
 
       {/* Title */}
-      <h3 className="text-[20px] font-semibold leading-[1.3] tracking-[-0.01em] text-[var(--color-text-primary)] transition group-hover:text-[var(--color-primary)]">
+      <h3 className="font-heading text-[20px] font-bold leading-[1.3] tracking-[-0.01em] text-[var(--color-text-primary)] transition group-hover:text-[var(--brand)]">
         {title}
       </h3>
 

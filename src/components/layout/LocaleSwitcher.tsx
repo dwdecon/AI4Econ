@@ -9,7 +9,11 @@ const LOCALES = [
   { code: "en", label: "English" },
 ] as const;
 
-export default function LocaleSwitcher({ isHome = false }: { isHome?: boolean }) {
+export default function LocaleSwitcher({
+  isHome = false,
+}: {
+  isHome?: boolean;
+}) {
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -21,7 +25,6 @@ export default function LocaleSwitcher({ isHome = false }: { isHome?: boolean })
     setOpen(false);
   }
 
-  // Close on outside click
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) {
@@ -35,12 +38,13 @@ export default function LocaleSwitcher({ isHome = false }: { isHome?: boolean })
   return (
     <div ref={ref} className="relative">
       <button
+        type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Switch language"
-        className={`inline-flex items-center justify-center rounded-full border p-2.5 transition-all duration-300 ${
+        className={`inline-flex h-8.5 w-8.5 items-center justify-center rounded-full border transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-94 cursor-pointer ${
           isHome
-            ? "border-white/10 text-white/80 hover:border-white/30 hover:bg-white/5 hover:text-white"
-            : "border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface)] hover:text-[var(--color-text-primary)]"
+            ? "border-white/12 text-white/80 hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
+            : "border-[var(--input)] bg-black/[0.02] text-[var(--muted-foreground)] hover:border-black/[0.18] hover:bg-[#fffefb] hover:text-[var(--foreground)] hover:shadow-[0_3px_10px_-3px_rgba(0,0,0,0.07)]"
         }`}
       >
         <svg
@@ -48,7 +52,7 @@ export default function LocaleSwitcher({ isHome = false }: { isHome?: boolean })
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
+          strokeWidth="1.8"
           strokeLinecap="round"
           strokeLinejoin="round"
         >
@@ -58,54 +62,55 @@ export default function LocaleSwitcher({ isHome = false }: { isHome?: boolean })
         </svg>
       </button>
 
-      {/* Dropdown */}
       <div
-        className={`absolute right-0 mt-3 min-w-[140px] origin-top-right overflow-hidden rounded-2xl border shadow-[0_16px_48px_rgba(0,0,0,0.15)] backdrop-blur-2xl ${
+        className={`absolute right-0 mt-2.5 min-w-[144px] origin-top-right overflow-hidden rounded-[14px] border backdrop-blur-xl ${
           isHome
-            ? "border-white/[0.08] bg-[#111113]/90 shadow-[0_16px_48px_rgba(0,0,0,0.6)]"
-            : "border-[var(--color-border)] bg-[var(--color-bg-card)]"
+            ? "border-white/[0.08] bg-[#111113]/92 shadow-[0_16px_48px_rgba(0,0,0,0.6)]"
+            : "border-black/[0.08] bg-[#fffefb]/96 shadow-[0_14px_36px_-10px_rgba(0,0,0,0.16)]"
         }`}
         style={{
           opacity: open ? 1 : 0,
-          filter: open ? "blur(0px)" : "blur(4px)",
           transform: open
             ? "scale(1) translateY(0)"
-            : "scale(0.9) translateY(-8px)",
+            : "scale(0.95) translateY(-6px)",
           transition:
-            "opacity 300ms cubic-bezier(0.16, 1, 0.3, 1), filter 300ms cubic-bezier(0.16, 1, 0.3, 1), transform 300ms cubic-bezier(0.16, 1, 0.3, 1)",
+            "opacity 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1)",
           pointerEvents: open ? "auto" : "none",
         }}
       >
         <div className="p-1.5">
-          {LOCALES.map(({ code, label }, i) => (
-            <button
-              key={code}
-              onClick={() => switchTo(code)}
-              className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition-all duration-200 ${
-                locale === code
-                  ? isHome
-                    ? "bg-white/[0.08] text-white"
-                    : "bg-[var(--color-bg-surface-strong)] text-[var(--color-text-primary)]"
-                  : isHome
-                    ? "text-white/40 hover:bg-white/[0.04] hover:text-white/70"
-                    : "text-[var(--color-text-muted)] hover:bg-[var(--color-bg-surface)] hover:text-[var(--color-text-primary)]"
-              }`}
-              style={{
-                opacity: open ? 1 : 0,
-                transform: open ? "translateY(0)" : "translateY(-6px)",
-                transition: `opacity 300ms cubic-bezier(0.16, 1, 0.3, 1) ${i * 50 + 80}ms, transform 300ms cubic-bezier(0.16, 1, 0.3, 1) ${i * 50 + 80}ms`,
-              }}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full transition-all duration-300 ${
-                  locale === code
-                    ? "bg-[#ff5a00] shadow-[0_0_6px_rgba(255,90,0,0.4)]"
-                    : isHome ? "bg-white/10" : "bg-[var(--color-text-muted)]"
+          {LOCALES.map(({ code, label }) => {
+            const active = locale === code;
+            return (
+              <button
+                key={code}
+                type="button"
+                onClick={() => switchTo(code)}
+                className={`flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13px] font-medium transition-colors duration-150 cursor-pointer ${
+                  active
+                    ? isHome
+                      ? "bg-white/[0.1] text-white"
+                      : "bg-[#171717]/[0.065] font-semibold text-[var(--foreground)]"
+                    : isHome
+                      ? "text-white/55 hover:bg-white/[0.05] hover:text-white"
+                      : "text-[var(--muted-foreground)] hover:bg-black/[0.035] hover:text-[var(--foreground)]"
                 }`}
-              />
-              {label}
-            </button>
-          ))}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full transition-transform duration-200 ${
+                    active
+                      ? isHome
+                        ? "scale-125 bg-white"
+                        : "scale-125 bg-[var(--brand)]"
+                      : isHome
+                        ? "bg-white/20"
+                        : "bg-black/20"
+                  }`}
+                />
+                <span>{label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

@@ -34,12 +34,13 @@ export default function ToolMetaCard({
   );
 
   const isHorizontal = layout === "horizontal";
-  const authorName = author?.name ?? "—";
+  const authorName =
+    author?.name && author.name !== "Unknown" ? author.name : "EconAgora";
 
   return (
-    <div className={isHorizontal ? "rounded-[16px] border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5" : "space-y-4"}>
+    <div className={isHorizontal ? "rounded-[14px] border border-[var(--border)] bg-[var(--card)] p-5 shadow-[0_1px_0_rgba(0,0,0,0.04)]" : "space-y-4"}>
       {!isHorizontal && (
-        <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5">
+        <div className="rounded-[14px] border border-[var(--border)] bg-[var(--card)] p-5 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] mb-4">
             {labels.about}
           </h3>
@@ -97,7 +98,7 @@ export default function ToolMetaCard({
       )}
 
       {!isHorizontal && (officialUrl || docsUrl) && (
-        <div className="rounded-[16px] border border-[var(--color-border)] bg-[var(--color-bg-card)] p-5">
+        <div className="rounded-[14px] border border-[var(--border)] bg-[var(--card)] p-5 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-tertiary)] mb-4">
             {labels.links}
           </h3>

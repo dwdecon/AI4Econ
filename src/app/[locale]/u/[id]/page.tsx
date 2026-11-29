@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { useLocale } from "next-intl";
 import PageShell from "@/components/layout/PageShell";
 import { db } from "@/lib/cloudbase";
 import { normalizeTags } from "@/lib/rdb-utils";
@@ -42,6 +43,8 @@ interface UserProfile {
 
 export default function UserProfilePage() {
   const { id } = useParams<{ id: string }>();
+  const locale = useLocale();
+  const isEn = locale === "en";
   const [user, setUser] = useState<UserProfile | null>(null);
   const [prompts, setPrompts] = useState<Prompt[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
@@ -134,7 +137,9 @@ export default function UserProfilePage() {
         width="4xl"
         className="flex min-h-[40vh] items-center justify-center"
       >
-        <div className="text-[var(--color-text-secondary)]">Loading...</div>
+        <div className="text-[var(--muted-foreground)]">
+          {isEn ? "Loading..." : "正在加载主页…"}
+        </div>
       </PageShell>
     );
   }
@@ -145,7 +150,9 @@ export default function UserProfilePage() {
         width="4xl"
         className="flex min-h-[40vh] items-center justify-center"
       >
-        <div className="text-[var(--color-text-secondary)]">{error || "User not found."}</div>
+        <div className="text-[var(--muted-foreground)]">
+          {error || (isEn ? "User not found." : "未找到该研究者主页。")}
+        </div>
       </PageShell>
     );
   }
@@ -175,23 +182,27 @@ export default function UserProfilePage() {
   }));
 
   return (
-    <PageShell width="4xl">
-      <div className="mb-8 flex items-center gap-4">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-bg-card)] text-2xl font-bold text-[var(--color-text-secondary)]">
+    <PageShell width="4xl" className="pb-20">
+      <div className="mb-8 flex items-center gap-4 rounded-[14px] border border-[var(--border)] bg-[var(--card)] p-6 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[var(--brand-border)] bg-[var(--brand-soft)] font-heading text-2xl font-bold text-[var(--brand)]">
           {user.name[0]}
         </div>
         <div>
-          <h1 className="text-2xl font-bold">{user.name}</h1>
+          <h1 className="font-heading text-2xl font-bold text-[var(--foreground)]">
+            {user.name}
+          </h1>
           {user.affiliation ? (
-            <p className="text-sm text-[var(--color-text-secondary)]">{user.affiliation}</p>
+            <p className="text-sm text-[var(--muted-foreground)]">{user.affiliation}</p>
           ) : null}
-          {user.bio ? <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{user.bio}</p> : null}
+          {user.bio ? <p className="mt-1 text-sm text-[var(--muted-foreground)]">{user.bio}</p> : null}
         </div>
       </div>
 
       {promptCards.length > 0 ? (
         <section className="mb-12">
-          <h2 className="mb-4 text-xl font-semibold">Prompts</h2>
+          <h2 className="font-heading mb-4 text-xl font-bold text-[var(--foreground)]">
+            {isEn ? "Prompts" : "发布的提示词"}
+          </h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {promptCards.map((prompt) => (
               <PromptCard key={prompt.id} prompt={prompt} />
@@ -202,7 +213,9 @@ export default function UserProfilePage() {
 
       {postCards.length > 0 ? (
         <section>
-          <h2 className="mb-4 text-xl font-semibold">Community Posts</h2>
+          <h2 className="font-heading mb-4 text-xl font-bold text-[var(--foreground)]">
+            {isEn ? "Community Posts" : "社区讨论"}
+          </h2>
           <div className="flex flex-col gap-3">
             {postCards.map((post) => (
               <PostCard key={post.id} post={post} />

@@ -19,19 +19,28 @@ export default async function Hero() {
   const content = getHomeContent(locale);
   const isZh = locale === "zh";
 
-  // Fetch real counts from DB
-  const [prompts, skills, tools, users] = await Promise.all([
-    serverDb.from("prompt").select("_id", { count: "exact" }).eq("status", "PUBLISHED").limit(1),
-    serverDb.from("skill").select("_id", { count: "exact" }).eq("status", "PUBLISHED").limit(1),
-    serverDb.from("tool").select("_id", { count: "exact" }).eq("status", "PUBLISHED").limit(1),
-    serverDb.from("user_profile").select("_id", { count: "exact" }).limit(1),
-  ]);
+  // Fetch real counts from DB with graceful fallback if RDB env is unset
+  let promptCount = 0;
+  let skillCount = 0;
+  let toolCount = 0;
+  try {
+    const [prompts, skills, tools] = await Promise.all([
+      serverDb.from("prompt").select("_id", { count: "exact" }).eq("status", "PUBLISHED").limit(1),
+      serverDb.from("skill").select("_id", { count: "exact" }).eq("status", "PUBLISHED").limit(1),
+      serverDb.from("tool").select("_id", { count: "exact" }).eq("status", "PUBLISHED").limit(1),
+    ]);
+    promptCount = prompts.count ?? 0;
+    skillCount = skills.count ?? 0;
+    toolCount = tools.count ?? 0;
+  } catch (error) {
+    console.error("[Hero] Failed to load stats:", error);
+  }
 
   const stats = [
-    { value: `${prompts.count ?? 0}+`, label: content.stats[0].label },
-    { value: `${skills.count ?? 0}+`, label: content.stats[1].label },
-    { value: `${tools.count ?? 0}+`, label: content.stats[2].label },
-    { value: `${users.count ?? 0}+`, label: content.stats[3].label },
+    { value: String(promptCount), label: content.stats[0].label },
+    { value: String(skillCount), label: content.stats[1].label },
+    { value: String(toolCount), label: content.stats[2].label },
+    { value: "6", label: content.stats[3].label },
   ];
 
   return (
@@ -67,6 +76,7 @@ export default async function Hero() {
               }`}
             >
               <span className="block">{content.hero.title[0]}</span>
+              {content.hero.title[1] ? " " : null}
               {content.hero.title[1] ? <span className="block">{content.hero.title[1]}</span> : null}
             </h1>
           </Reveal>

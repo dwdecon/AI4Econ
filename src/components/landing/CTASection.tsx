@@ -57,7 +57,7 @@ export default async function CTASection() {
               {content.cta.primary}
             </Link>
             <Link
-              href="/prompts"
+              href="/skills"
               className="squircle-btn w-full border border-white/20 bg-white/[0.05] px-10 py-4 text-center text-[16px] font-semibold text-white backdrop-blur-2xl transition-all hover:bg-white/[0.1] active:scale-[0.98] sm:w-auto sm:min-w-[190px]"
             >
               {content.cta.secondary}

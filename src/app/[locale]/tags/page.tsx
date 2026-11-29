@@ -1,7 +1,25 @@
+import type { Metadata } from "next";
 import { Link } from "@/i18n/navigation";
 import PageShell from "@/components/layout/PageShell";
 import Reveal from "@/components/shared/Reveal";
 import { getAllTags, getBlogPosts } from "@/lib/blog-data";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return locale === "en"
+    ? {
+        title: "Tag Index",
+        description: "Browse EconAgora technical blog articles by topic, tool, or method.",
+      }
+    : {
+        title: "标签索引",
+        description: "按研究主题、计量方法与工具链浏览 EconAgora 技术专栏文章。",
+      };
+}
 
 const copy = {
   zh: {
@@ -31,7 +49,6 @@ export default async function TagsPage({
     getBlogPosts(locale),
   ]);
 
-  // Count posts per tag
   const tagCounts = new Map<string, number>();
   for (const tag of tags) {
     tagCounts.set(tag, 0);
@@ -48,16 +65,15 @@ export default async function TagsPage({
     <PageShell className="pb-20">
       {/* Hero */}
       <Reveal threshold={0.12}>
-        <section className="relative overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-bg-card)] px-8 py-16 md:px-12 md:py-20">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,var(--color-primary)_0%,transparent_34%),radial-gradient(circle_at_bottom_left,rgba(217,199,162,0.35),transparent_42%)] opacity-[0.03]" />
+        <section className="relative overflow-hidden rounded-[14px] border border-[var(--border)] bg-[var(--card)] px-8 py-14 shadow-[0_1px_0_rgba(0,0,0,0.04)] md:px-12 md:py-16">
           <div className="relative max-w-[720px]">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.22em] text-[var(--color-text-muted)]">
+            <p className="font-mono text-[11.5px] font-semibold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
               {t.label}
             </p>
-            <h1 className="mt-6 text-[40px] font-semibold leading-[1.1] tracking-[-0.03em] text-[var(--color-text-primary)] md:text-[56px]">
+            <h1 className="font-heading mt-4 text-[36px] font-bold leading-[1.15] tracking-[-0.02em] text-[var(--foreground)] md:text-[48px]">
               {t.title}
             </h1>
-            <p className="mt-6 max-w-[560px] text-[17px] leading-[1.78] text-[var(--color-text-secondary)]">
+            <p className="mt-5 max-w-[560px] text-[16px] leading-[1.75] text-[var(--muted-foreground)]">
               {t.description}
             </p>
           </div>
@@ -65,16 +81,16 @@ export default async function TagsPage({
       </Reveal>
 
       {/* Tag Cloud */}
-      <section className="mt-16">
+      <section className="mt-14">
         <div className="flex flex-wrap gap-3">
           {sortedTags.map(([tag, count], index) => (
             <Reveal key={tag} delay={Math.min(index * 30, 300)} threshold={0.12}>
               <Link
                 href={`/tags/${encodeURIComponent(tag)}`}
-                className="group inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-card)] px-4 py-2 text-[14px] text-[var(--color-text-secondary)] transition-all duration-300 hover:border-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white"
+                className="group inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-[14px] text-[var(--foreground)] shadow-[0_1px_0_rgba(0,0,0,0.04)] transition-colors duration-150 hover:border-[var(--brand)] hover:bg-[var(--brand)] hover:text-[#f4f1ea]"
               >
                 <span className="font-medium">{tag}</span>
-                <span className="rounded-full bg-[var(--color-bg-surface)] px-2 py-0.5 text-[11px] group-hover:bg-white/20">
+                <span className="rounded-full bg-[var(--muted)] px-2 py-0.5 font-mono text-[11px] text-[var(--muted-foreground)] group-hover:bg-white/20 group-hover:text-white">
                   {count}
                 </span>
               </Link>

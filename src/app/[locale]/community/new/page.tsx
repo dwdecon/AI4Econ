@@ -1,45 +1,42 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { useRouter } from "@/i18n/navigation";
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import PostForm from "@/components/community/PostForm";
 import PageShell from "@/components/layout/PageShell";
-import { getCurrentUser } from "@/lib/auth-helpers";
+import { AUTH_COOKIE, verifySessionToken } from "@/lib/auth-local";
 
-export default function NewPostPage() {
-  const router = useRouter();
-  const [loading, setLoading] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return {
+    title: locale === "en" ? "New Community Post" : "发布讨论",
+  };
+}
 
-  useEffect(() => {
-    async function checkAuth() {
-      const user = await getCurrentUser();
-      if (!user) {
-        router.replace("/auth/login");
-      } else {
-        setIsAuthenticated(true);
-      }
-      setLoading(false);
-    }
+export default async function NewPostPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  const cookieStore = await cookies();
+  const token = cookieStore.get(AUTH_COOKIE)?.value;
+  const user = token ? verifySessionToken(token) : null;
 
-    checkAuth();
-  }, [router]);
-
-  if (loading) {
-    return (
-      <PageShell width="3xl">
-        <p className="py-20 text-center text-[var(--color-text-secondary)]">加载中...</p>
-      </PageShell>
+  if (!user) {
+    redirect(
+      `/${locale}/auth/login?callbackUrl=${encodeURIComponent(`/${locale}/community/new`)}`,
     );
   }
 
-  if (!isAuthenticated) {
-    return null;
-  }
-
   return (
-    <PageShell width="3xl">
-      <h1 className="mb-8 text-3xl font-bold">发帖</h1>
+    <PageShell width="3xl" className="pb-20">
+      <h1 className="font-heading mb-8 text-3xl font-bold text-[var(--foreground)]">
+        {locale === "en" ? "New Post" : "发帖"}
+      </h1>
       <PostForm />
     </PageShell>
   );

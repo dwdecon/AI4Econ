@@ -1,39 +1,52 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Noto_Sans_SC, Sora } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { ThemeProvider } from "next-themes";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/source-serif-4";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-mono/600.css";
+import "@fontsource/noto-sans-sc/400.css";
+import "@fontsource/noto-sans-sc/500.css";
+import "@fontsource/noto-sans-sc/600.css";
+import "@fontsource/noto-serif-sc/700.css";
+import "@fontsource/noto-serif-sc/900.css";
 import { routing } from "@/i18n/routing";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import "../globals.css";
 import AiAssistant from "@/components/ai-assistant/AiAssistant";
+import { ToastProvider } from "@/components/ui/toast";
+import "../globals.css";
 
-export const metadata: Metadata = {
-  title: "EconAgora - AI Toolkit For Scientist",
-  description: "AI-powered research infrastructure for economists",
-  icons: {
-    icon: "/logo.webp",
-  },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const isEn = locale === "en";
 
-const sora = Sora({
-  subsets: ["latin"],
-  variable: "--font-sora",
-});
-
-const notoSansSc = Noto_Sans_SC({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-noto-sans-sc",
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-ibm-plex-mono",
-});
+  return {
+    title: {
+      default: isEn
+        ? "EconAgora · AI Workbench for Economists"
+        : "EconAgora · 经济学研究者的 AI 工作台",
+      template: isEn ? "%s · EconAgora" : "%s · EconAgora",
+    },
+    description: isEn
+      ? "Curated research prompts, reproducible agent skills, and open-source tools built for economists."
+      : "面向经济学研究者的提示词模板、可复用智能体技能与开源科研工具工作台。",
+    icons: {
+      icon: [
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/logo.webp", type: "image/webp" },
+      ],
+      apple: "/logo.png",
+    },
+  };
+}
 
 export default async function LocaleLayout({
   children,
@@ -43,7 +56,7 @@ export default async function LocaleLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  if (!routing.locales.includes(locale as any)) {
+  if (!routing.locales.includes(locale as "zh" | "en")) {
     notFound();
   }
   const messages = await getMessages();
@@ -59,14 +72,21 @@ export default async function LocaleLayout({
       </head>
       <body
         suppressHydrationWarning
-        className={`${sora.variable} ${notoSansSc.variable} ${ibmPlexMono.variable} bg-[var(--color-bg)] text-[var(--color-text-primary)] antialiased selection:bg-[var(--color-bg-surface-strong)] selection:text-[var(--color-text-primary)]`}
+        className="bg-[var(--background)] text-[var(--foreground)] antialiased selection:bg-[var(--brand-soft)] selection:text-[var(--foreground)]"
       >
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          forcedTheme="light"
+          enableSystem={false}
+        >
           <NextIntlClientProvider messages={messages}>
-            <Navbar />
-            <main className="min-h-screen">{children}</main>
-            <Footer />
-            <AiAssistant />
+            <ToastProvider>
+              <Navbar />
+              <main className="min-h-screen">{children}</main>
+              <Footer />
+              <AiAssistant />
+            </ToastProvider>
           </NextIntlClientProvider>
         </ThemeProvider>
       </body>
